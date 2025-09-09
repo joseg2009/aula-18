@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O Enigma da Palavra</title>
+    <style>
+        /* Paleta de Cores e Fontes */
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+        :root {
+            /* Modo Claro */
+            --bg-color-light: #e6f0ff;
+            --text-color-light: #1f3a5f;
+            --card-bg-light: #ffffff;
+            --button-bg-light: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            --button-hover-light: linear-gradient(135deg, #5c0ecc 0%, #206be6 100%);
+            --border-color-light: #dbe4ee;
+            --shadow-color-light: rgba(31, 58, 95, 0.1);
+
+            /* Modo Escuro */
+            --bg-color-dark: #1a2a3a;
+            --text-color-dark: #e0eaf4;
+            --card-bg-dark: #27394c;
+            --button-bg-dark: linear-gradient(135deg, #ff6b6b 0%, #ffa500 100%);
+            --button-hover-dark: linear-gradient(135deg, #e65252 0%, #e69500 100%);
+            --border-color-dark: #32475a;
+            --shadow-color-dark: rgba(0, 0, 0, 0.4);
+
+            /* Cores de Dicas */
+            --correct-letter: #2ecc71;
+            --misplaced-letter: #f1c40f;
+            --incorrect-letter: #95a5a6;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: var(--bg-color-light);
+            color: var(--text-color-light);
+            text-align: center;
+            transition: background 0.8s ease, color 0.8s ease;
+            position: relative;
+        }
+
+        .dark-mode {
+            background: var(--bg-color-dark);
+            color: var(--text-color-dark);
+        }
+
+        .container {
+            background: var(--card-bg-light);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px var(--shadow-color-light);
+            max-width: 550px;
+            width: 90%;
+            border: 1px solid var(--border-color-light);
+            transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .dark-mode .container {
+            background: var(--card-bg-dark);
+            box-shadow: 0 15px 40px var(--shadow-color-dark);
+            border-color: var(--border-color-dark);
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        p {
+            font-size: 1.1em;
+            opacity: 0.85;
+            margin-bottom: 30px;
+        }
+
+        .game-area {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        #guessInput {
+            flex-grow: 1;
+            padding: 15px 20px;
+            border: 2px solid var(--border-color-light);
+            border-radius: 10px;
+            font-size: 1.2em;
+            background-color: var(--card-bg-light);
+            color: var(--text-color-light);
+            transition: all 0.4s ease;
+        }
+        
+        .dark-mode #guessInput {
+            background-color: var(--card-bg-dark);
+            border-color: var(--border-color-dark);
+            color: var(--text-color-dark);
+        }
+
+        #guessInput:focus {
+            outline: none;
+            border-color: #5d9cec;
+            box-shadow: 0 0 15px rgba(93, 156, 236, 0.4);
+        }
+        
+        .dark-mode #guessInput:focus {
+            border-color: #e65252;
+            box-shadow: 0 0 15px rgba(230, 82, 82, 0.4);
+        }
+
+        button {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            background: var(--button-bg-light);
+            color: #fff;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 600;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .dark-mode button {
+            background: var(--button-bg-dark);
+        }
+
+        button:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        #message {
+            font-weight: 700;
+            font-size: 1.3em;
+            min-height: 30px;
+            margin-bottom: 15px;
+            opacity: 0;
+            animation: fadeIn 1s forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        #attempts-info {
+            font-size: 1em;
+            opacity: 0.7;
+            margin-bottom: 25px;
+        }
+
+        #history {
+            list-style: none;
+            padding: 0;
+            max-height: 200px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-right: 10px;
+        }
+        
+        #history::-webkit-scrollbar {
+            width: 8px;
+        }
+        #history::-webkit-scrollbar-thumb {
+            background-color: #bdc3c7;
+            border-radius: 10px;
+        }
+        .dark-mode #history::-webkit-scrollbar-thumb {
+            background-color: #34495e;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            animation: slideInFromTop 0.5s ease-out;
+        }
+
+        @keyframes slideInFromTop {
+            0% { transform: translateY(-20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .letter-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 40px;
+            height: 40px;
+            font-size: 1.5em;
+            font-weight: 700;
+            border-radius: 8px;
+            color: #fff;
+            background-color: var(--incorrect-letter);
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.1);
+            transition: background-color 0.4s ease, transform 0.2s ease;
+        }
+
+        .letter-box.correct { background-color: var(--correct-letter); }
+        .letter-box.misplaced { background-color: var(--misplaced-letter); }
+
+        .theme-switcher {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+        }
+        .theme-switcher button {
+            padding: 10px 20px;
+            font-weight: 400;
+            background: var(--card-bg-light);
+            color: var(--text-color-light);
+            border: 2px solid var(--border-color-light);
+            box-shadow: none;
+        }
+        .dark-mode .theme-switcher button {
+            background: var(--card-bg-dark);
+            color: var(--text-color-dark);
+            border-color: var(--border-color-dark);
+        }
+        .theme-switcher button:hover {
+            transform: none;
+            opacity: 0.9;
+        }
+
+        .hint-box {
+            position: absolute;
+            top: 50%;
+            left: calc(50% + 300px);
+            transform: translateY(-50%);
+            width: 250px;
+            padding: 20px;
+            background: var(--card-bg-light);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px var(--shadow-color-light);
+            border: 1px solid var(--border-color-light);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            text-align: left;
+            transition: all 0.8s ease;
+        }
+        .dark-mode .hint-box {
+            background: var(--card-bg-dark);
+            border-color: var(--border-color-dark);
+            box-shadow: 0 10px 20px var(--shadow-color-dark);
+        }
+        
+        .hint-box h2 {
+            margin: 0;
+            font-size: 1.5em;
+            color: var(--button-bg-light);
+            background: none;
+        }
+
+        .dark-mode .hint-box h2 {
+             color: var(--button-bg-dark);
+        }
+
+        .hint-box p {
+            margin: 0;
+            font-size: 1em;
+            opacity: 1;
+        }
+        
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        @media (max-width: 1000px) {
+            body {
+                flex-direction: column;
+                padding: 20px;
+                min-height: 100vh;
+                justify-content: flex-start;
+            }
+            .container {
+                margin-top: 100px;
+                margin-bottom: 20px;
+            }
+            .hint-box {
+                position: static;
+                transform: none;
+                width: 90%;
+                margin-top: 20px;
+            }
+            .theme-switcher {
+                top: 20px;
+                right: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>O Enigma da Palavra</h1>
+        <p>Tente adivinhar a palavra secreta de 5 letras!</p>
+        <div class="game-area">
+            <input type="text" id="guessInput" placeholder="Sua palavra..." maxlength="5">
+            <button id="checkButton">Tentar</button>
+        </div>
+        <p id="message"></p>
+        <p id="attempts-info">Tentativas restantes: <span id="attempts">6</span></p>
+        
+        <ul id="history"></ul>
+        
+        <button id="resetButton" style="display: none;">Jogar Novamente</button>
+    </div>
+
+    <div class="hint-box hidden">
+        <h2>Dicas da Palavra</h2>
+        <p id="hint-text">Aguardando seu primeiro palpite...</p>
+    </div>
+    
+    <div class="theme-switcher">
+        <button id="themeToggle">Modo Escuro</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const guessInput = document.getElementById('guessInput');
+            const checkButton = document.getElementById('checkButton');
+            const resetButton = document.getElementById('resetButton');
+            const message = document.getElementById('message');
+            const attemptsDisplay = document.getElementById('attempts');
+            const themeToggle = document.getElementById('themeToggle');
+            const historyList = document.getElementById('history');
+            const body = document.body;
+            const hintBox = document.querySelector('.hint-box');
+            const hintText = document.getElementById('hint-text');
+
+            const words = [
+                'carro', 'praia', 'lapis', 'livro', 'campo', 'festa', 'sonho', 'noite', 'pedra', 'chuva',
+                'tenda', 'folha', 'porta', 'sogra', 'trono', 'ponte', 'fundo', 'farda', 'barco', 'carta'
+            ];
+            
+            let secretWord;
+            let attemptsLeft = 6;
+            const wordLength = 5;
+            
+            function initGame() {
+                secretWord = words[Math.floor(Math.random() * words.length)];
+                attemptsLeft = 6;
+                attemptsDisplay.textContent = attemptsLeft;
+                message.textContent = '';
+                guessInput.value = '';
+                historyList.innerHTML = '';
+                checkButton.disabled = false;
+                resetButton.style.display = 'none';
+                guessInput.focus();
+                
+                hintBox.classList.add('hidden');
+                hintText.textContent = 'Aguardando seu primeiro palpite...';
+            }
+            
+            function checkGuess() {
+                const userGuess = guessInput.value.trim().toLowerCase();
+                guessInput.value = '';
+
+                if (userGuess.length !== wordLength) {
+                    message.textContent = `A palavra deve ter ${wordLength} letras.`;
+                    return;
+                }
+
+                if (userGuess === secretWord) {
+                    message.textContent = `Parabéns! Você acertou! A palavra era "${secretWord.toUpperCase()}"!`;
+                    message.style.color = '#2ecc71';
+                    addHistoryItem(userGuess, true);
+                    hintBox.classList.add('hidden');
+                    endGame();
+                    return;
+                }
+
+                attemptsLeft--;
+                attemptsDisplay.textContent = attemptsLeft;
+                message.textContent = 'Não é a palavra secreta. Veja as dicas abaixo.';
+                
+                addHistoryItem(userGuess, false);
+                updateHint();
+
+                if (attemptsLeft === 0) {
+                    message.textContent = `Fim de jogo! A palavra era "${secretWord.toUpperCase()}".`;
+                    message.style.color = '#e74c3c';
+                    hintBox.classList.add('hidden');
+                    endGame();
+                }
+            }
+
+            function updateHint() {
+                hintBox.classList.remove('hidden');
+                let hintMessage = '';
+                
+                switch (attemptsLeft) {
+                    case 4:
+                        // Dica 1: Contém uma letra específica, mas em posição incerta
+                        const uniqueLetters = [...new Set(secretWord)];
+                        const randomLetter = uniqueLetters[Math.floor(Math.random() * uniqueLetters.length)];
+                        hintMessage = ` 1. Pista: A palavra secreta tem a letra "${randomLetter.toUpperCase()}".`;
+                        break;
+                    case 2:
+                        // Dica 2: Rima com uma palavra (mais abstrata)
+                        const rhymingWords = {
+                            'noite': 'coite',
+                            'trono': 'sono',
+                            'festa': 'floresta',
+                            'pedra': 'cadeira',
+                            'chuva': 'luva'
+                        };
+                        const rhyme = rhymingWords[secretWord] || 'uma outra palavra.';
+                        hintMessage = ` 2. Pista: A palavra secreta rima com "${rhyme}".`;
+                        break;
+                    case 1:
+                        // Dica 3: Gênero da palavra ou característica
+                        const descriptions = {
+                            'carro': 'É um meio de transporte',
+                            'praia': 'É um lugar de lazer',
+                            'lapis': 'É um objeto de escrita',
+                            'livro': 'É um objeto de leitura',
+                            'campo': 'É um lugar com vegetação',
+                            'festa': 'É uma celebração',
+                            'sonho': 'É algo que se tem ao dormir',
+                            'noite': 'É o oposto do dia',
+                            'pedra': 'É um material inorgânico',
+                            'chuva': 'É um fenômeno da natureza',
+                            'tenda': 'É um tipo de abrigo',
+                            'folha': 'É parte de uma planta',
+                            'porta': 'É uma entrada',
+                            'sogra': 'É um tipo de parente',
+                            'trono': 'É um assento de realeza',
+                            'ponte': 'É uma estrutura que atravessa um rio',
+                            'fundo': 'É o oposto de topo',
+                            'farda': 'É um tipo de uniforme',
+                            'barco': 'É um meio de transporte aquático',
+                            'carta': 'É um tipo de correspondência'
+                        };
+                        hintMessage = `**3. Pista (Última):** "${descriptions[secretWord]}".`;
+                        break;
+                    default:
+                        hintMessage = 'Aguardando seu próximo palpite...';
+                        break;
+                }
+                
+                hintText.textContent = hintMessage;
+            }
+
+            function addHistoryItem(guess, isCorrect) {
+                const historyItem = document.createElement('li');
+                historyItem.classList.add('history-item');
+                
+                if (isCorrect) {
+                    for (const char of guess) {
+                        const letterBox = document.createElement('div');
+                        letterBox.classList.add('letter-box', 'correct');
+                        letterBox.textContent = char.toUpperCase();
+                        historyItem.appendChild(letterBox);
+                    }
+                } else {
+                    const secretLetters = secretWord.split('');
+                    const guessLetters = guess.split('');
+
+                    const correctLetters = new Set();
+                    const misplacedLetters = new Set();
+                    const usedLettersInSecret = new Set();
+
+                    for (let i = 0; i < wordLength; i++) {
+                        if (guessLetters[i] === secretLetters[i]) {
+                            correctLetters.add(i);
+                            usedLettersInSecret.add(i);
+                        }
+                    }
+
+                    for (let i = 0; i < wordLength; i++) {
+                        if (correctLetters.has(i)) continue;
+                        
+                        const guessChar = guessLetters[i];
+                        for (let j = 0; j < wordLength; j++) {
+                            if (!usedLettersInSecret.has(j) && guessChar === secretLetters[j]) {
+                                misplacedLetters.add(i);
+                                usedLettersInSecret.add(j);
+                                break;
+                            }
+                        }
+                    }
+
+                    for (let i = 0; i < wordLength; i++) {
+                        const letterBox = document.createElement('div');
+                        letterBox.classList.add('letter-box');
+                        letterBox.textContent = guessLetters[i].toUpperCase();
+
+                        if (correctLetters.has(i)) {
+                            letterBox.classList.add('correct');
+                        } else if (misplacedLetters.has(i)) {
+                            letterBox.classList.add('misplaced');
+                        }
+                        historyItem.appendChild(letterBox);
+                    }
+                }
+                
+                historyList.prepend(historyItem);
+            }
+
+            function endGame() {
+                checkButton.disabled = true;
+                resetButton.style.display = 'inline-block';
+            }
+
+            checkButton.addEventListener('click', checkGuess);
+            resetButton.addEventListener('click', initGame);
+            guessInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    checkGuess();
+                }
+            });
+
+            themeToggle.addEventListener('click', () => {
+                body.classList.toggle('dark-mode');
+                if (body.classList.contains('dark-mode')) {
+                    themeToggle.textContent = 'Modo Claro';
+                } else {
+                    themeToggle.textContent = 'Modo Escuro';
+                }
+            });
+
+            initGame();
+        });
+    </script>
+</body>
+</html>
